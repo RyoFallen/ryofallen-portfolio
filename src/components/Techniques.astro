@@ -1,0 +1,18 @@
+---
+import { techniques } from '../data/site';
+---
+<section class="panel techniques" aria-label="Skills">
+  <div class="panel-head mono">
+    <span>Skills</span>
+    <span class="muted">{techniques.length} / {techniques.length}</span>
+  </div>
+  <div class="panel-body">
+    {techniques.map((t) => (
+      <div class="tech">
+        <h3><span class="kanji" aria-hidden="true">{t.kanji}</span>{t.name}</h3>
+        <p class="desc muted">{t.desc}</p>
+        <div class="tags">{t.tags.map((x) => <span class="tag">{x}</span>)}</div>
+      </div>
+    ))}
+  </div>
+</section>

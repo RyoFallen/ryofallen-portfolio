@@ -1,0 +1,32 @@
+---
+import { profile } from '../data/site';
+const { links } = profile;
+// TODO: wire the form to Web3Forms/Formspree. Until then it opens the visitor's mail app
+// if profile.links.email is set.
+---
+<section class="panel contact" aria-label="Contact">
+  <div class="panel-head mono"><span>Contact</span><span class="kanji accent" aria-hidden="true">縛</span></div>
+  <form class="panel-body" data-contact data-email={links.email}>
+    <p class="muted note">Open to junior engineering roles.</p>
+    <div class="vow">
+      <span class="mono accent" aria-hidden="true">&gt;</span>
+      <label class="sr" for="vowInput">Your email</label>
+      <input id="vowInput" name="email" type="email" placeholder="enter_email" autocomplete="email" required />
+    </div>
+    <div class="row-btns">
+      <button class="btn" type="submit">Transmit</button>
+      <a class="btn ghost icon-btn" href={links.github} target="_blank" rel="noopener" aria-label="GitHub">GH</a>
+      {links.linkedin && <a class="btn ghost icon-btn" href={links.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">IN</a>}
+    </div>
+  </form>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-contact]');
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const to = form.dataset.email;
+    const from = (form.elements.namedItem('email') as HTMLInputElement).value;
+    if (to) location.href = `mailto:${to}?subject=${encodeURIComponent('Portfolio contact')}&body=${encodeURIComponent('Reply to: ' + from)}`;
+  });
+</script>

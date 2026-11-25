@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="vessel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYS://RYOFALLEN — Style Tile v2 (HUD)</title>
+
+<script>
+  (function () {
+    var m = null;
+    try {
+      var p = new URLSearchParams(location.search).get('mode');
+      m = (p === 'fallen' || p === 'vessel') ? p : localStorage.getItem('rf-mode');
+    } catch (e) {}
+    document.documentElement.dataset.mode = m === 'fallen' ? 'fallen' : 'vessel';
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Yuji+Syuku&display=swap" rel="stylesheet">
+
+<style>
+  /* ── Raw tokens ─────────────────────────────────────────────── */
+  :root {
+    --ink: #0B0B0C;
+    --blood: #8E1B1B;
+    --blood-bright: #C62828;
+    --bone: #EDE6D6;
+    --ash: #6B6660;
+
+    --font-display: 'Chakra Petch', sans-serif;
+    --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --font-kanji: 'Yuji Syuku', serif;
+    --ease-cut: cubic-bezier(.7, 0, .2, 1);
+    --notch: 14px;
+  }
+
+  /* ── Vessel = blueprint / spec sheet ───────────────────────── */
+  [data-mode="vessel"] {
+    --bg: var(--bone);
+    --fg: var(--ink);
+    --muted: var(--ash);
+    --accent: var(--blood);
+    --surface: #E5DDCA;
+    --line: rgba(11, 11, 12, .18);
+    --grid: rgba(11, 11, 12, .055);
+    --scan: 0;
+    color-scheme: light;
+  }
+  /* ── Fallen = cursed HUD ───────────────────────────────────── */
+  [data-mode="fallen"] {
+    --bg: var(--ink);
+    --fg: var(--bone);
+    --muted: #8F877D;
+    --accent: var(--blood-bright);
+    --surface: #131011;
+    --line: rgba(198, 40, 40, .32);
+    --grid: rgba(198, 40, 40, .075);
+    --scan: 1;
+    color-scheme: dark;
+  }
+  [data-mode="vessel"] .f, [data-mode="fallen"] .v { display: none; }
+
+  /* ── Base ──────────────────────────────────────────────────── */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--fg);
+    font: 400 1rem/1.6 var(--font-body);
+    transition: background-color .4s, color .4s;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::after { /* scanlines — fallen only */
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 55;
+    opacity: calc(var(--scan) * .5);
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 1px, transparent 1px 3px);
+    transition: opacity .4s;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 3.5vw, 2.25rem); }
+  .mono { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+  .muted { color: var(--muted); }
+  .accent { color: var(--accent); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* ── Reusable HUD primitives ───────────────────────────────── */
+  /* Corner brackets drawn with 8 background gradients */
+  .brackets {
+    --b: var(--accent); --len: 14px; --w: 2px;
+    background:
+      linear-gradient(var(--b), var(--b)) top left / var(--len) var(--w) no-repeat,
+      linear-gradient(var(--b), var(--b)) top left / var(--w) var(--len) no-repeat,
+      linear-gradient(var(--b), var(--b)) top right / var(--len) var(--w) no-repeat,
+      linear-gradient(var(--b), var(--b)) top right / var(--w) var(--len) no-repeat,
+      linear-gradient(var(--b), var(--b)) bottom left / var(--len) var(--w) no-repeat,
+      linear-gradient(var(--b), var(--b)) bottom left / var(--w) var(--len) no-repeat,
+      linear-gradient(var(--b), var(--b)) bottom right / var(--len) var(--w) no-repeat,
+      linear-gradient(var(--b), var(--b)) bottom right / var(--w) var(--len) no-repeat;
+  }
+  /* Notched panel: chamfered top-right + bottom-left corners */
+  .panel {
+    position: relative;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, var(--notch) 100%, 0 calc(100% - var(--notch)));
+  }
+  .panel::before { /* diagonal edge line on the chamfer */
+    content: ''; position: absolute; top: 0; left: calc(100% - var(--notch));
+    width: calc(var(--notch) * 1.42); height: 2px; background: var(--accent);
+    transform-origin: left top; transform: rotate(45deg);
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; gap: .75rem;
+    padding: .55rem .9rem; border-bottom: 1px solid var(--line);
+  }
+
+  /* ── System bar ────────────────────────────────────────────── */
+  .sysbar {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .sysbar .wrap { display: flex; align-items: center; gap: 1.25rem; height: 52px; }
+  .sys-id { font: 600 .95rem var(--font-display); letter-spacing: .12em; text-decoration: none; }
+  .sys-id b { color: var(--accent); font-weight: 600; }
+  .sys-meta { display: flex; gap: 1.25rem; margin-left: auto; align-items: center; }
+  .dot { display: inline-block; width: 7px; height: 7px; background: var(--accent); margin-right: .45rem; vertical-align: 1px; }
+  [data-mode="fallen"] .dot { animation: blink 1.1s steps(2) infinite; }
+  @media (max-width: 720px) { .sys-meta .hide-sm { display: none; } }
+
+  .mode-toggle {
+    font: 600 .72rem var(--font-mono); letter-spacing: .12em; text-transform: uppercase;
+    color: var(--bg); background: var(--accent); border: none; cursor: pointer;
+    padding: .55rem .9rem;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    transition: background .2s;
+  }
+  [data-mode="fallen"] .mode-toggle { color: var(--bone); }
+  .mode-toggle:hover { background: var(--fg); color: var(--bg); }
+
+  /* ── Hero ──────────────────────────────────────────────────── */
+  .hero { position: relative; padding: clamp(3.5rem, 9vh, 6rem) 0 clamp(3rem, 7vh, 4.5rem); overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 340px; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: stretch; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .hero-main { position: relative; padding: clamp(1.5rem, 3.5vw, 2.75rem); }
+  .hero-kanji {
+    position: absolute; right: .5rem; top: 50%; transform: translateY(-50%);
+    writing-mode: vertical-rl; font: clamp(4rem, 10vw, 8rem)/1 var(--font-kanji);
+    color: var(--fg); opacity: .06; pointer-events: none; user-select: none;
+    transition: color .5s, opacity .5s;
+  }
+  [data-mode="fallen"] .hero-kanji { color: var(--accent); opacity: .22; }
+  .coords { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  h1 {
+    font: 700 clamp(2.6rem, 7.5vw, 5.75rem)/.92 var(--font-display);
+    text-transform: uppercase; letter-spacing: -.005em; max-width: 13ch;
+  }
+  h1 .accent-line { color: var(--accent); display: block; }
+  .lede { max-width: 54ch; margin-top: 1.5rem; color: var(--muted); font-size: 1.05rem; }
+  .status-line { margin-top: 1.25rem; }
+  .cursor { display: inline-block; width: .6em; height: 1em; background: var(--accent); vertical-align: -2px; margin-left: .2rem; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 2rem; }
+
+  /* Readout panel */
+  .readout dl { padding: .4rem .9rem .9rem; }
+  .readout .row { display: grid; grid-template-columns: 92px 1fr; gap: .75rem; padding: .55rem 0; border-bottom: 1px dashed var(--line); }
+  .readout dt { color: var(--muted); }
+  .readout dd { font: 500 .8rem var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
+  .meter { padding: .9rem; border-top: 1px solid var(--line); }
+  .meter-top { display: flex; justify-content: space-between; margin-bottom: .5rem; }
+  .bar { height: 8px; background: color-mix(in srgb, var(--fg) 10%, transparent); position: relative; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0%); background: var(--accent); transition: width .8s var(--ease-cut); }
+  .segments { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
+  .segments span { height: 14px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+  .segments span.on { background: var(--accent); }
+
+  /* ── Buttons & tags ────────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: .6rem;
+    padding: .85rem 1.35rem; text-decoration: none; cursor: pointer; border: none;
+    font: 600 .78rem var(--font-mono); letter-spacing: .12em; text-transform: uppercase;
+    background: var(--fg); color: var(--bg);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    transition: background .2s, color .2s;
+  }
+  .btn:hover { background: var(--accent); color: var(--bone); }
+  .btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+  .btn.ghost:hover { background: var(--fg); color: var(--bg); }
+  .tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .tag { font: 500 .68rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: .2rem .5rem; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+
+  /* ── Sections ──────────────────────────────────────────────── */
+  section.block { padding: clamp(3rem, 7vh, 4.75rem) 0; border-top: 1px solid var(--line); }
+  .block-head { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 1.25rem; margin-bottom: 2rem; }
+  .block-head .rule { height: 1px; background: var(--line); margin-bottom: .6rem; }
+  h2 { font: 700 clamp(1.6rem, 3.5vw, 2.4rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+  .block-head .mod { display: block; margin-bottom: .45rem; }
+  .block-head .kanji { font: 1.5rem/1 var(--font-kanji); color: var(--accent); }
+
+  /* Palette */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .9rem; }
+  .swatch .chip { height: 96px; border-bottom: 1px solid var(--line); }
+  .swatch .meta { padding: .65rem .9rem .9rem; display: grid; gap: .15rem; }
+  .swatch .meta b { font: 600 .9rem var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* Type */
+  .type-grid { display: grid; gap: 0; }
+  .type-row { display: grid; grid-template-columns: 180px 1fr; gap: 1.5rem; align-items: baseline; padding: 1.25rem 0; border-bottom: 1px dashed var(--line); }
+  .spec-display { font: 700 clamp(2rem, 5vw, 3.4rem)/1 var(--font-display); text-transform: uppercase; }
+  .spec-kanji { font: clamp(2rem, 5vw, 3.2rem)/1.1 var(--font-kanji); }
+  .spec-body { max-width: 62ch; }
+  .spec-mono { font: 500 1rem var(--font-mono); }
+  @media (max-width: 640px) { .type-row { grid-template-columns: 1fr; gap: .4rem; } }
+
+  /* Subject scan */
+  .scan-grid { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 2rem; align-items: start; }
+  @media (max-width: 780px) { .scan-grid { grid-template-columns: 1fr; } }
+  .subject .viewport { position: relative; aspect-ratio: 5/6; margin: .9rem; overflow: hidden; }
+  .subject svg { width: 100%; height: 100%; display: block; }
+  .subject .sil { fill: color-mix(in srgb, var(--fg) 13%, var(--surface)); }
+  .subject .reticle { fill: none; stroke: var(--line); stroke-width: 1; }
+  .subject .mark {
+    fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: square; stroke-linejoin: miter;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    transition: stroke-dashoffset .45s var(--ease-cut);
+    transition-delay: calc(var(--i) * 60ms);
+  }
+  [data-mode="fallen"] .subject .mark { stroke-dashoffset: 0; transition-delay: calc(300ms + var(--i) * 90ms); }
+  .subject .viewport::after { /* scan beam */
+    content: ''; position: absolute; left: 0; right: 0; height: 2px; top: 0;
+    background: var(--accent); opacity: calc(var(--scan) * .85);
+    animation: beam 2.8s linear infinite;
+  }
+  @keyframes beam { from { transform: translateY(0); } to { transform: translateY(calc(var(--h, 380px))); } }
+  .subject .sync { padding: 0 .9rem .9rem; }
+
+  .spec-list { display: grid; gap: 1.25rem; }
+  .spec-list .panel { padding: 1rem 1.1rem; }
+  .brush { width: 100%; height: 40px; }
+  .brush path { fill: none; stroke: var(--fg); stroke-width: 9; stroke-linecap: round; }
+  .slash-demo { position: relative; height: 120px; display: grid; place-items: center; overflow: hidden; cursor: crosshair; margin-top: .6rem; }
+  .slash-demo i { position: absolute; left: -10%; width: 120%; height: 2px; background: var(--accent); transform: rotate(-14deg) scaleX(0); transform-origin: left; }
+  .slash-demo i:nth-child(1) { top: 34%; } .slash-demo i:nth-child(2) { top: 52%; } .slash-demo i:nth-child(3) { top: 70%; }
+  .slash-demo:hover i { animation: slash .5s var(--ease-cut) forwards; }
+  .slash-demo:hover i:nth-child(2) { animation-delay: .07s; }
+  .slash-demo:hover i:nth-child(3) { animation-delay: .14s; }
+  @keyframes slash {
+    0% { transform: rotate(-14deg) scaleX(0); opacity: 1; }
+    65% { transform: rotate(-14deg) scaleX(1); opacity: 1; }
+    100% { transform: rotate(-14deg) scaleX(1); opacity: 0; }
+  }
+
+  /* Project modules */
+  .warning {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: .7rem 1rem;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  [data-mode="fallen"] .warning {
+    box-shadow: none; color: var(--bone);
+    background:
+      linear-gradient(90deg, var(--ink) 0 52px, transparent 52px),
+      repeating-linear-gradient(-45deg, var(--blood) 0 10px, var(--ink) 10px 20px);
+  }
+  [data-mode="fallen"] .warning .msg { background: var(--ink); padding: .2rem .6rem; }
+  .warning .glyph { font: 1.3rem/1 var(--font-kanji); color: var(--accent); width: 32px; text-align: center; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.1rem; }
+  .card { display: flex; flex-direction: column; text-decoration: none; min-height: 270px; overflow: hidden; transition: transform .3s var(--ease-cut); }
+  .card:hover { transform: translateY(-3px); }
+  .card .body { padding: 1.1rem .95rem 1rem; display: flex; flex-direction: column; gap: .8rem; flex: 1; position: relative; }
+  .card h3 { font: 700 1.55rem/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+  .card p { color: var(--muted); font-size: .92rem; flex: 1; }
+  .card .foot { display: flex; justify-content: space-between; padding: .55rem .95rem; border-top: 1px solid var(--line); }
+  .card::after {
+    content: ''; position: absolute; left: -10%; top: 55%; width: 120%; height: 2px;
+    background: var(--accent); transform: rotate(-16deg) scaleX(0); transform-origin: left; pointer-events: none;
+  }
+  [data-mode="fallen"] .card:hover::after { animation: slash .45s var(--ease-cut) forwards; }
+  .card:hover .panel-head { background: var(--accent); color: var(--bone); }
+  .card:hover .panel-head .muted { color: inherit; }
+  .card.sealed { opacity: .65; }
+  .card.sealed h3 { letter-spacing: .35em; }
+  .card.sealed .body { background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--grid) 8px 9px); }
+
+  /* Contact */
+  .vow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; max-width: 640px; margin-top: 1.75rem; padding: .5rem .5rem .5rem 1rem; }
+  .vow input { background: transparent; border: none; color: var(--fg); font: 500 .95rem var(--font-mono); padding: .6rem 0; min-width: 0; }
+  .vow input:focus { outline: none; }
+  .vow:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+  .vow input::placeholder { color: var(--muted); }
+
+  footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+  /* ── Mode switch: markings crawl + system alert ────────────── */
+  .crawl { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .crawl.on { opacity: 1; transition: none; }
+  .crawl svg { width: 100%; height: 100%; }
+  .crawl path {
+    fill: none; stroke-width: 6; stroke-linecap: square; stroke-linejoin: miter;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    transition: stroke-dashoffset .55s var(--ease-cut);
+    transition-delay: calc(var(--i) * 40ms);
+  }
+  .crawl.on path { stroke-dashoffset: 0; }
+  .crawl[data-to="fallen"] path { stroke: var(--blood-bright); }
+  .crawl[data-to="vessel"] path { stroke: var(--ink); }
+  .alert {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scaleY(0);
+    background: var(--ink); color: var(--bone); padding: 1rem 1.6rem;
+    font: 700 clamp(1rem, 2.6vw, 1.5rem) var(--font-display); letter-spacing: .14em; text-transform: uppercase;
+    white-space: nowrap; box-shadow: inset 0 0 0 1px var(--blood-bright);
+    transition: transform .25s var(--ease-cut) .15s;
+  }
+  .crawl.on .alert { transform: translate(-50%, -50%) scaleY(1); }
+  .alert b { color: var(--blood-bright); font-family: var(--font-kanji); font-weight: 400; margin-right: .6rem; }
+
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .crawl { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div class="crawl" aria-hidden="true">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    <path pathLength="1" style="--i:0" d="M0 18 L16 18 L22 24 L38 24"/>
+    <path pathLength="1" style="--i:1" d="M100 14 L84 14 L78 20 L62 20"/>
+    <path pathLength="1" style="--i:2" d="M0 50 L18 50 L24 44 L34 44"/>
+    <path pathLength="1" style="--i:3" d="M100 46 L82 46 L76 52 L66 52"/>
+    <path pathLength="1" style="--i:4" d="M0 82 L14 82 L20 76 L36 76"/>
+    <path pathLength="1" style="--i:5" d="M100 86 L84 86 L78 80 L60 80"/>
+    <path pathLength="1" style="--i:6" d="M32 0 L32 12 L38 18"/>
+    <path pathLength="1" style="--i:7" d="M68 100 L68 88 L62 82"/>
+  </svg>
+  <div class="alert" id="alert"></div>
+</div>
+
+<!-- SYSTEM BAR -->
+<header class="sysbar">
+  <div class="wrap">
+    <a class="sys-id" href="#top">SYS://<span class="v">BURAK</span><span class="f"><b>RYOFALLEN</b></span></a>
+    <div class="sys-meta">
+      <span class="mono muted hide-sm"><span class="dot"></span><span class="v">STABLE</span><span class="f accent">UNSEALED</span></span>
+      <span class="mono muted hide-sm" id="clock" aria-hidden="true">00:00:00</span>
+      <button class="mode-toggle" id="modeToggle" type="button" aria-pressed="false">
+        <span class="v">Release ▸</span><span class="f">Contain ▸</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-main brackets">
+        <span class="hero-kanji" aria-hidden="true">領域展開</span>
+        <div class="coords mono muted">
+          <span><span class="v">DOC // PORTFOLIO-REV.01</span><span class="f accent">領域展開 // DOMAIN EXPANSION</span></span>
+          <span>N 41.01° E 28.97°</span>
+        </div>
+        <h1>
+          <span class="v">Burak<span class="accent-line">Builds routes.</span></span>
+          <span class="f">Infinite<span class="accent-line">Routes</span></span>
+        </h1>
+        <p class="lede">
+          <span class="v">Mobile &amp; backend engineer. Kotlin Multiplatform clients and the Node systems behind them. Currently shipping a thesis on multi-city flight optimization.</span>
+          <span class="f">Every path converges here. Kotlin Multiplatform, Node, and a cursed amount of debugging, sealed into one domain.</span>
+        </p>
+        <p class="status-line mono">
+          <span class="v muted">&gt; status: open to work</span>
+          <span class="f accent">&gt; domain status: active</span><span class="cursor" aria-hidden="true"></span>
+        </p>
+        <div class="actions">
+          <a class="btn" href="#projects"><span class="v">View projects</span><span class="f">Inspect fingers</span> →</a>
+          <a class="btn ghost" href="#contact"><span class="v">Contact</span><span class="f">Bind a vow</span></a>
+        </div>
+      </div>
+
+      <aside class="panel readout" aria-label="Profile readout">
+        <div class="panel-head mono"><span><span class="v">Spec sheet</span><span class="f accent">Subject readout</span></span><span class="muted">01/01</span></div>
+        <dl class="mono">
+          <div class="row"><dt>Subject</dt><dd><span class="v">Burak</span><span class="f">RyoFallen</span></dd></div>
+          <div class="row"><dt>Class</dt><dd><span class="v">Mobile + Backend</span><span class="f">Special grade</span></dd></div>
+          <div class="row"><dt>Stack</dt><dd>KMP · Node · PG</dd></div>
+          <div class="row"><dt>Locale</dt><dd>TR // UTC+3</dd></div>
+          <div class="row"><dt>Status</dt><dd class="accent"><span class="v">Available</span><span class="f">Unsealed</span></dd></div>
+        </dl>
+        <div class="meter">
+          <div class="meter-top mono"><span class="muted"><span class="v">Thesis progress</span><span class="f">Cursed energy</span></span><span id="meterVal">80%</span></div>
+          <div class="bar"><i id="meterBar" style="--v:80%"></i></div>
+        </div>
+        <div class="meter">
+          <div class="meter-top mono"><span class="muted"><span class="v">Projects shipped</span><span class="f">Fingers consumed</span></span><span>02 / 20</span></div>
+          <div class="segments" id="segments" aria-hidden="true"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PALETTE -->
+  <section class="block">
+    <div class="wrap">
+      <div class="block-head">
+        <div><span class="mod mono accent">MOD_01</span><h2><span class="v">Palette</span><span class="f">Cursed energy</span></h2></div>
+        <div class="rule"></div>
+        <span class="kanji" aria-hidden="true">色</span>
+      </div>
+      <div class="swatches">
+        <div class="swatch panel"><div class="chip" style="background:var(--ink)"></div><div class="meta"><b>Ink</b><span class="mono muted">#0B0B0C</span></div></div>
+        <div class="swatch panel"><div class="chip" style="background:var(--blood)"></div><div class="meta"><b>Blood</b><span class="mono muted">#8E1B1B</span></div></div>
+        <div class="swatch panel"><div class="chip" style="background:var(--blood-bright)"></div><div class="meta"><b>Blood bright</b><span class="mono muted">#C62828</span></div></div>
+        <div class="swatch panel"><div class="chip" style="background:var(--bone)"></div><div class="meta"><b>Bone</b><span class="mono muted">#EDE6D6</span></div></div>
+        <div class="swatch panel"><div class="chip" style="background:var(--ash)"></div><div class="meta"><b>Ash</b><span class="mono muted">#6B6660</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TYPE -->
+  <section class="block">
+    <div class="wrap">
+      <div class="block-head">
+        <div><span class="mod mono accent">MOD_02</span><h2><span class="v">Typography</span><span class="f">Incantations</span></h2></div>
+        <div class="rule"></div>
+        <span class="kanji" aria-hidden="true">字</span>
+      </div>
+      <div class="type-grid">
+        <div class="type-row"><span class="mono muted">Display · Chakra Petch</span><span class="spec-display">Dismantle // Cleave</span></div>
+        <div class="type-row"><span class="mono muted">Kanji · Yuji Syuku</span><span class="spec-kanji">呪 · 堕天 · 領域展開</span></div>
+        <div class="type-row"><span class="mono muted">Body · IBM Plex Sans</span><p class="spec-body">SmartRoute searches thousands of multi-city itineraries and returns the cheapest valid ordering in seconds. The facts stay plain in both modes. The lore lives in the labels.</p></div>
+        <div class="type-row"><span class="mono muted">Data · IBM Plex Mono</span><span class="spec-mono">kotlin · ktor · node · postgres · expo</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBJECT SCAN -->
+  <section class="block">
+    <div class="wrap">
+      <div class="block-head">
+        <div><span class="mod mono accent">MOD_03</span><h2><span class="v">Motifs</span><span class="f">Subject scan</span></h2></div>
+        <div class="rule"></div>
+        <span class="kanji" aria-hidden="true">紋</span>
+      </div>
+      <div class="scan-grid">
+        <figure class="panel subject">
+          <div class="panel-head mono"><span><span class="v">Profile.img</span><span class="f accent">Subject_00</span></span><span class="muted">REC</span></div>
+          <div class="viewport brackets" id="viewport">
+            <svg viewBox="0 0 200 240" role="img" aria-label="Portrait placeholder">
+              <g class="reticle">
+                <line x1="100" y1="0" x2="100" y2="240"/><line x1="0" y1="104" x2="200" y2="104"/>
+                <circle cx="100" cy="98" r="72"/>
+              </g>
+              <g class="sil">
+                <ellipse cx="100" cy="98" rx="46" ry="56"/>
+                <path d="M30 240 C34 186 66 166 100 166 C134 166 166 186 170 240 Z"/>
+              </g>
+              <g>
+                <path class="mark" pathLength="1" style="--i:0" d="M88 52 L100 62 L112 52"/>
+                <path class="mark" pathLength="1" style="--i:1" d="M70 103 L89 103"/>
+                <path class="mark" pathLength="1" style="--i:2" d="M72 109 L87 109"/>
+                <path class="mark" pathLength="1" style="--i:1" d="M111 103 L130 103"/>
+                <path class="mark" pathLength="1" style="--i:2" d="M113 109 L128 109"/>
+                <path class="mark" pathLength="1" style="--i:3" d="M60 118 L72 130 L64 142"/>
+                <path class="mark" pathLength="1" style="--i:3" d="M140 118 L128 130 L136 142"/>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="sync mono">
+            <span class="v muted">Placeholder · swap for Gemini portrait</span>
+            <span class="f accent">Sync rate 100% · markings manifest</span>
+          </figcaption>
+        </figure>
+
+        <div class="spec-list">
+          <div class="panel">
+            <p class="mono muted" style="margin-bottom:.5rem">Brush stroke · SVG + ink filter (curse vs. machine)</p>
+            <svg class="brush" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true">
+              <path filter="url(#ink)" d="M8 26 C120 12 220 32 330 18 S520 14 592 22"/>
+            </svg>
+          </div>
+          <div class="panel">
+            <p class="mono muted">Dismantle · hover to cut</p>
+            <div class="slash-demo">
+              <i></i><i></i><i></i>
+              <span class="mono muted"><span class="v">hover</span><span class="f">解 // dismantle</span></span>
+            </div>
+          </div>
+          <p class="muted" style="max-width:52ch">Toggle the mode in the top bar to watch the scan run and the markings manifest. Everything on this page is code, with no image files.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="block" id="projects">
+    <div class="wrap">
+      <div class="block-head">
+        <div><span class="mod mono accent">MOD_04</span><h2><span class="v">Projects</span><span class="f">Cursed fingers</span></h2></div>
+        <div class="rule"></div>
+        <span class="kanji" aria-hidden="true">指</span>
+      </div>
+
+      <div class="warning mono">
+        <span class="glyph" aria-hidden="true">呪</span>
+        <span class="msg"><span class="v muted">Notice: 2 of 20 project slots deployed</span><span class="f">Warning: containment <span id="fingerCount">00</span> / 20</span></span>
+      </div>
+
+      <div class="cards">
+        <a class="card panel" href="#projects">
+          <div class="panel-head mono"><span><span class="v">PRJ_01 · Thesis</span><span class="f">Finger_01 · Main quest</span></span><span class="muted">2026</span></div>
+          <div class="body">
+            <h3>SmartRoute</h3>
+            <p>Multi-city flight optimizer. Kotlin Multiplatform client for Android &amp; iOS, Node backend that searches and ranks itineraries.</p>
+            <div class="tags"><span class="tag">KMP</span><span class="tag">Compose</span><span class="tag">Node</span><span class="tag">Postgres</span></div>
+          </div>
+          <div class="foot mono"><span class="accent">▸ Status: live</span><span class="muted">→</span></div>
+        </a>
+        <a class="card panel" href="#projects">
+          <div class="panel-head mono"><span><span class="v">PRJ_02 · Client</span><span class="f">Finger_02 · Side quest</span></span><span class="muted">2026</span></div>
+          <div class="body">
+            <h3>Kartal Yacht</h3>
+            <p>Charter company site, migrated from static pages to Next.js with an admin panel so the client manages their own fleet.</p>
+            <div class="tags"><span class="tag">Next.js</span><span class="tag">Admin CMS</span></div>
+          </div>
+          <div class="foot mono"><span class="accent">▸ Status: live</span><span class="muted">→</span></div>
+        </a>
+        <div class="card panel sealed">
+          <div class="panel-head mono"><span><span class="v">PRJ_03 · Pending</span><span class="f">Finger_03 · Sealed</span></span><span class="muted">----</span></div>
+          <div class="body">
+            <h3>???</h3>
+            <p><span class="v">Next project in progress.</span><span class="f">This finger has not been found.</span></p>
+          </div>
+          <div class="foot mono"><span class="muted">▸ Status: locked</span><span class="muted">×</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="block" id="contact">
+    <div class="wrap">
+      <div class="block-head">
+        <div><span class="mod mono accent">MOD_05</span><h2><span class="v">Contact</span><span class="f">Binding vow</span></h2></div>
+        <div class="rule"></div>
+        <span class="kanji" aria-hidden="true">縛</span>
+      </div>
+      <p class="muted" style="max-width:52ch">
+        <span class="v">Open to junior / mid roles and freelance projects. Replies within 48 hours.</span>
+        <span class="f">State your terms. A vow, once sealed, cannot be broken.</span>
+      </p>
+      <form class="vow panel" onsubmit="event.preventDefault()">
+        <span class="mono accent" aria-hidden="true">&gt;</span>
+        <label class="sr" for="vowInput">Your email</label>
+        <input id="vowInput" type="email" placeholder="enter_email" autocomplete="email">
+        <button class="btn" type="submit"><span class="v">Transmit</span><span class="f">Seal vow</span></button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>© 2026 SYS://<span class="v">BURAK</span><span class="f">RYOFALLEN</span> · build 0.1</span>
+    <span><span class="v">github.com/RyoFallen</span><span class="f accent">Stand proud. You're strong.</span></span>
+  </div>
+</footer>
+
+<script>
+  const root = document.documentElement;
+  const toggle = document.getElementById('modeToggle');
+  const crawl = document.querySelector('.crawl');
+  const alertEl = document.getElementById('alert');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let busy = false;
+
+  // 20 segment bar, 2 lit
+  const seg = document.getElementById('segments');
+  for (let i = 0; i < 20; i++) { const s = document.createElement('span'); if (i < 2) s.className = 'on'; seg.appendChild(s); }
+
+  // Scan beam travel distance = viewport height
+  const vp = document.getElementById('viewport');
+  const sizeBeam = () => vp.style.setProperty('--h', vp.clientHeight + 'px');
+  new ResizeObserver(sizeBeam).observe(vp);
+
+  // Clock
+  const clock = document.getElementById('clock');
+  const tickClock = () => clock.textContent = new Date().toLocaleTimeString('en-GB', { hour12: false });
+  tickClock(); setInterval(tickClock, 1000);
+
+  // Meter: steady in vessel, fluctuating "cursed energy" in fallen
+  const meterBar = document.getElementById('meterBar'), meterVal = document.getElementById('meterVal');
+  function setMeter(v) { meterBar.style.setProperty('--v', v + '%'); meterVal.textContent = v + '%'; }
+  setInterval(() => {
+    if (root.dataset.mode !== 'fallen' || reduced.matches) return;
+    setMeter(78 + Math.round(Math.random() * 9));
+  }, 1800);
+
+  function apply(mode) {
+    root.dataset.mode = mode;
+    toggle.setAttribute('aria-pressed', String(mode === 'fallen'));
+    toggle.setAttribute('aria-label', mode === 'fallen' ? 'Switch to Vessel mode' : 'Switch to RyoFallen mode');
+    try { localStorage.setItem('rf-mode', mode); } catch (e) {}
+    if (mode === 'vessel') setMeter(80);
+    if (mode === 'fallen') runCounter();
+  }
+
+  async function setMode(next, origin) {
+    if (busy || next === root.dataset.mode) return;
+    if (reduced.matches) return apply(next);
+    busy = true;
+
+    alertEl.innerHTML = next === 'fallen'
+      ? '<b>呪</b>Containment breach'
+      : '<b>封</b>Containment restored';
+    crawl.dataset.to = next;
+    crawl.classList.add('on');
+    await wait(650);
+
+    const x = origin?.x ?? innerWidth / 2, y = origin?.y ?? 0;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    if (document.startViewTransition) {
+      const t = document.startViewTransition(() => apply(next));
+      await t.ready;
+      root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: 'cubic-bezier(.7,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
+      );
+      await t.finished;
+    } else {
+      apply(next);
+    }
+    crawl.classList.remove('on');
+    busy = false;
+  }
+
+  toggle.addEventListener('click', () => {
+    const b = toggle.getBoundingClientRect();
+    setMode(root.dataset.mode === 'fallen' ? 'vessel' : 'fallen', { x: b.left + b.width / 2, y: b.top + b.height / 2 });
+  });
+
+  let typed = '';
+  addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea')) return;
+    typed = (typed + e.key.toLowerCase()).slice(-6);
+    if (typed === 'sukuna') { typed = ''; setMode('fallen'); }
+  });
+
+  // Containment counter ticks up when the warning scrolls into view
+  let counted = false;
+  function runCounter() {
+    const el = document.getElementById('fingerCount');
+    if (counted || root.dataset.mode !== 'fallen') return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect(); counted = true;
+      const start = performance.now(), dur = reduced.matches ? 0 : 800;
+      (function tick(now) {
+        const p = dur ? Math.min((now - start) / dur, 1) : 1;
+        el.textContent = String(Math.round(2 * p)).padStart(2, '0');
+        if (p < 1) requestAnimationFrame(tick);
+      })(start);
+    }, { threshold: .8 });
+    io.observe(el);
+  }
+
+  apply(root.dataset.mode);
+</script>
+</body>
+</html>

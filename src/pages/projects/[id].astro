@@ -1,0 +1,46 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SysBar from '../../components/SysBar.astro';
+import { getProjects, pad } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project, i) => ({ params: { id: project.id }, props: { project, index: i + 1 } }));
+}
+
+const { project, index } = Astro.props;
+const { data } = project;
+const { Content } = await render(project);
+---
+<Base title={`${data.name} · RyoFallen`} description={data.summary}>
+  <div class="page-shell">
+    <SysBar back />
+    <main class="page">
+      <span class="eyebrow mono accent">
+        {`PRJ_${pad(index)} · ${data.labelVessel}`}
+      </span>
+      <h1>{data.name}</h1>
+      <div class="meta mono muted">
+        <span>Year · {data.year}</span>
+        <span class="accent">▸ Status · {data.status}</span>
+      </div>
+      <p class="lead">{data.summary}</p>
+      {data.metrics.length > 0 && (
+        <div class="metrics" role="list" aria-label="Key results">
+          {data.metrics.map((m) => (
+            <div class="metric" role="listitem"><span class="metric-value">{m.value}</span> <span class="metric-label">{m.label}</span></div>
+          ))}
+        </div>
+      )}
+      <div class="tags" style="margin-top:1rem">{data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+      <div class="links">
+        {data.live && <a class="btn" href={data.live} target="_blank" rel="noopener">Live ↗</a>}
+        {data.repo && <a class="btn ghost" href={data.repo} target="_blank" rel="noopener">Repo ↗</a>}
+      </div>
+      <article class="panel prose">
+        <Content />
+      </article>
+    </main>
+  </div>
+</Base>

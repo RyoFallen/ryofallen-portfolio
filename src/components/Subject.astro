@@ -1,0 +1,33 @@
+---
+// Portrait panel: illustrated portrait (generated from Burak's photo, original style).
+// Layers share one 200×240 box (same 5:6 ratio as the image, both "contain"-fitted):
+// reticle behind, portrait on top. Dark theme adds only the scan beam (no face markings).
+import { Image } from 'astro:assets';
+import portrait from '../assets/portrait.png';
+
+---
+<figure class="panel subject">
+  <div class="panel-head mono"><span>Profile.img</span><span class="muted">REC</span></div>
+  <div class="viewport brackets" data-viewport>
+    <svg class="layer-back" viewBox="0 0 200 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <g class="reticle"><line x1="100" y1="0" x2="100" y2="240" /><line x1="0" y1="104" x2="200" y2="104" /><circle cx="100" cy="108" r="74" /></g>
+    </svg>
+    <Image
+      class="portrait"
+      src={portrait}
+      alt="Illustrated portrait of Burak"
+      widths={[320, 480, 720]}
+      sizes="(min-width: 1024px) 22vw, 90vw"
+      format="webp"
+      quality={82}
+      loading="eager"
+    />
+  </div>
+  <figcaption class="sync mono"><span class="muted">Illustrated portrait</span></figcaption>
+</figure>
+
+<script>
+  // Scan beam travels exactly the viewport height
+  const vp = document.querySelector<HTMLElement>('[data-viewport]');
+  if (vp) new ResizeObserver(() => vp.style.setProperty('--h', vp.clientHeight + 'px')).observe(vp);
+</script>

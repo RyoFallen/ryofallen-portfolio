@@ -1,0 +1,27 @@
+---
+import { profile, FINGER_TOTAL } from '../data/site';
+import { pad } from '../lib/projects';
+
+interface Props { count: number }
+const { count } = Astro.props;
+---
+<section class="panel readout" aria-label="Profile readout">
+  <div class="panel-head mono"><span>Spec sheet</span><span class="muted">01</span></div>
+  <dl class="mono">
+    {profile.readout.map((r) => (
+      <div class="row">
+        <dt class="muted">{r.k}</dt>
+        <dd class:list={{ accent: r.accent }}>{r.v}</dd>
+      </div>
+    ))}
+  </dl>
+  <div class="meter">
+    <div class="meter-top mono">
+      <span class="muted">Projects shipped</span>
+      <span>{pad(count)} / {FINGER_TOTAL}</span>
+    </div>
+    <div class="segments" aria-hidden="true">
+      {Array.from({ length: FINGER_TOTAL }, (_, i) => <span class:list={{ on: i < count }}></span>)}
+    </div>
+  </div>
+</section>

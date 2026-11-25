@@ -1,0 +1,124 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { arcs, MIN_SLOTS } from '../data/site';
+import { pad } from '../lib/projects';
+
+interface Props { projects: CollectionEntry<'projects'>[] }
+const { projects } = Astro.props;
+
+// Real projects + sealed placeholders up to MIN_SLOTS rows
+const sealedCount = Math.max(0, MIN_SLOTS - projects.length);
+const slots = [
+  ...projects.map((p) => ({ sealed: false as const, p })),
+  ...Array.from({ length: sealedCount }, () => ({ sealed: true as const })),
+];
+---
+<section class="panel projects" aria-label="Projects">
+  <div class="panel-head mono">
+    <div class="tabs" role="tablist">
+      <button class="tab mono" role="tab" aria-selected="true" data-tab="work">Projects</button>
+      <button class="tab mono" role="tab" aria-selected="false" data-tab="arcs">Experience</button>
+    </div>
+    <span class="muted hide-sm">↑↓ navigate</span>
+  </div>
+
+  <div class="panel-body work" data-view="work">
+    <div class="list" role="listbox" aria-label="Project list" tabindex="0">
+      {slots.map((s, i) =>
+        s.sealed ? (
+          <button class="item locked" role="option" aria-selected="false" data-i={i}>
+            <span class="idx muted">{pad(i + 1)}</span>
+            <span><span class="name">Sealed</span><span class="sub mono muted">In progress</span></span>
+            <span class="mono muted">×</span>
+          </button>
+        ) : (
+          <button class="item" role="option" aria-selected={i === 0 ? 'true' : 'false'} data-i={i}>
+            <span class="idx accent">{pad(i + 1)}</span>
+            <span>
+              <span class="name">{s.p.data.name}</span>
+              <span class="sub mono muted">{s.p.data.labelVessel} · {s.p.data.year}</span>
+            </span>
+            <span class="mono">▸</span>
+          </button>
+        ),
+      )}
+    </div>
+
+    <div class="details">
+      {slots.map((s, i) =>
+        s.sealed ? (
+          <article class="detail sealed" data-i={i} hidden>
+            <span class="kanji" aria-hidden="true">封</span>
+            <p class="mono">{`Slot ${pad(i + 1)} · coming soon`}</p>
+          </article>
+        ) : (
+          <article class="detail" data-i={i} hidden={i !== 0}>
+            <span class="mono accent">{`PRJ_${pad(i + 1)} · ${s.p.data.labelVessel}`}</span>
+            <h2>{s.p.data.name}</h2>
+            <div class="meta mono muted">
+              <span>Year · {s.p.data.year}</span>
+              <span class="accent">▸ Status · {s.p.data.status}</span>
+            </div>
+            <p>{s.p.data.summary}</p>
+            {s.p.data.metrics.length > 0 && (
+              <div class="metrics" role="list" aria-label="Key results">
+                {s.p.data.metrics.map((m) => (
+                  <div class="metric" role="listitem"><span class="metric-value">{m.value}</span> <span class="metric-label">{m.label}</span></div>
+                ))}
+              </div>
+            )}
+            {s.p.data.points.length > 0 && <ul>{s.p.data.points.map((x) => <li>{x}</li>)}</ul>}
+            <div class="tags">{s.p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+            <div class="links">
+              <a class="btn" href={`/projects/${s.p.id}`}>Case study →</a>
+              {s.p.data.live && <a class="btn ghost" href={s.p.data.live} target="_blank" rel="noopener">Live ↗</a>}
+              {s.p.data.repo && <a class="btn ghost" href={s.p.data.repo} target="_blank" rel="noopener">Repo ↗</a>}
+            </div>
+          </article>
+        ),
+      )}
+    </div>
+  </div>
+
+  <div class="panel-body" data-view="arcs" hidden>
+    {arcs.map((a) => (
+      <div class="arc">
+        <span class="mono accent">{a.year}</span>
+        <div><h3>{a.title}</h3><p class="muted">{a.text}</p></div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.projects');
+  if (root) {
+    const list = root.querySelector<HTMLElement>('.list')!;
+    const items = [...list.querySelectorAll<HTMLElement>('.item')];
+    const details = root.querySelector<HTMLElement>('.details')!;
+    const panes = [...details.querySelectorAll<HTMLElement>('.detail')];
+    let current = 0;
+
+    const select = (i: number) => {
+      current = i;
+      items.forEach((el, j) => el.setAttribute('aria-selected', String(j === i)));
+      panes.forEach((el, j) => { el.hidden = j !== i; if (j === i) el.scrollTop = 0; });
+      items[i].scrollIntoView({ block: 'nearest' });
+      // restart the slash animation
+      details.classList.remove('cut'); void details.offsetWidth; details.classList.add('cut');
+    };
+
+    items.forEach((el, i) => el.addEventListener('click', () => select(i)));
+    list.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(current + 1, items.length - 1)); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(current - 1, 0)); }
+    });
+
+    const tabs = [...root.querySelectorAll<HTMLElement>('.tab')];
+    const views = [...root.querySelectorAll<HTMLElement>('[data-view]')];
+    tabs.forEach((t) => t.addEventListener('click', () => {
+      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      views.forEach((v) => (v.hidden = v.dataset.view !== t.dataset.tab));
+    }));
+  }
+</script>

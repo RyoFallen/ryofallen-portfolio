@@ -1,0 +1,51 @@
+---
+import '../styles/global.css';
+import ModeSwitch from '../components/ModeSwitch.astro';
+
+interface Props { title?: string; description?: string }
+const {
+  title = 'Burak · RyoFallen',
+  description = 'Burak Berk Yılmaz (RyoFallen): final-year Software Development student in Wrocław seeking a junior role in optimization and applied ML. Genetic algorithms, Python, scikit-learn, TypeScript.',
+} = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-mode="vessel">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Resolve theme before first paint (no flash). is:inline = Astro leaves it untouched.
+         Order: ?mode → stored choice (rf-mode) → OS preference → light. Legacy "fallen" = ryofallen. -->
+    <script is:inline>
+      (function () {
+        function norm(v) { return v === 'ryofallen' || v === 'fallen' ? 'ryofallen' : v === 'vessel' ? 'vessel' : null; }
+        var m = null;
+        try { m = norm(new URLSearchParams(location.search).get('mode')); } catch (e) {}
+        try {
+          var s = localStorage.getItem('rf-mode');
+          m = m || norm(s);
+          if (s === 'fallen') { try { localStorage.setItem('rf-mode', 'ryofallen'); } catch (e) {} } // best-effort migration
+        } catch (e) {}
+        if (!m) {
+          try { m = matchMedia('(prefers-color-scheme: dark)').matches ? 'ryofallen' : 'vessel'; } catch (e) { m = 'vessel'; }
+        }
+        document.documentElement.dataset.mode = m;
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Yuji+Syuku&display=swap"
+    />
+  </head>
+  <body>
+    <ModeSwitch />
+    <slot />
+  </body>
+</html>

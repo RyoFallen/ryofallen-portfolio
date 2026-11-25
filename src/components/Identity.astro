@@ -1,0 +1,25 @@
+---
+import { profile } from '../data/site';
+const { links } = profile;
+---
+<section class="panel identity" aria-label="Introduction">
+  <div class="panel-head mono">
+    <span>Doc // Rev.01</span>
+    <span class="muted">{profile.coords}</span>
+  </div>
+  <div class="panel-body">
+    <div class="inner brackets">
+      <span class="vkanji" aria-hidden="true">領域展開</span>
+      <p class="mono muted">{profile.role}</p>
+      <h1>{profile.headline[0]}<span class="line2">{profile.headline[1]}</span></h1>
+      <p class="lede">{profile.lede}</p>
+      <p class="status-line mono">
+        <span class="muted">&gt; {profile.status}</span><span class="cursor" aria-hidden="true"></span>
+      </p>
+      <div class="actions">
+        {links.cv && <a class="btn" href={links.cv} download>CV.pdf ↓</a>}
+        <a class="btn ghost" href={links.github} target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </div>
+</section>

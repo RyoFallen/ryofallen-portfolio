@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import SysBar from '../components/SysBar.astro';
+---
+<Base title="404 · RyoFallen">
+  <div class="page-shell">
+    <SysBar back />
+    <main class="notfound">
+      <span class="kanji" aria-hidden="true">解</span>
+      <p class="mono accent">Error 404</p>
+      <h1>Page not found</h1>
+      <p class="muted">The page you're looking for doesn't exist.</p>
+      <p><a class="btn" href="/">Back to dashboard</a></p>
+    </main>
+  </div>
+</Base>

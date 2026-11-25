@@ -1,0 +1,102 @@
+---
+// Full-screen overlay + logic for switching light (vessel) <-> dark (ryofallen) theme.
+// Any element with [data-mode-toggle] triggers it; typing "sukuna" switches to dark.
+const paths = [
+  'M0 18 L16 18 L22 24 L38 24', 'M100 14 L84 14 L78 20 L62 20',
+  'M0 50 L18 50 L24 44 L34 44', 'M100 46 L82 46 L76 52 L66 52',
+  'M0 82 L14 82 L20 76 L36 76', 'M100 86 L84 86 L78 80 L60 80',
+  'M32 0 L32 12 L38 18', 'M68 100 L68 88 L62 82',
+];
+---
+<div class="crawl" aria-hidden="true">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    {paths.map((d, i) => <path pathLength="1" style={`--i:${i}`} d={d} />)}
+  </svg>
+  <div class="alert" data-alert></div>
+</div>
+
+<script>
+  type Mode = 'vessel' | 'ryofallen';
+  const root = document.documentElement;
+  const crawl = document.querySelector<HTMLElement>('.crawl')!;
+  const alertEl = document.querySelector<HTMLElement>('[data-alert]')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const osDark = matchMedia('(prefers-color-scheme: dark)');
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let busy = false;
+
+  const current = () => (root.dataset.mode === 'ryofallen' ? 'ryofallen' : 'vessel') as Mode;
+
+  // persist = an explicit visitor choice (toggle / "sukuna"); the initial OS-derived theme is not stored.
+  function apply(mode: Mode, persist = true) {
+    root.dataset.mode = mode;
+    const dark = mode === 'ryofallen';
+    document.querySelectorAll('[data-mode-toggle]').forEach((t) => {
+      const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      t.setAttribute('aria-pressed', String(dark));
+      t.setAttribute('aria-label', label);
+      t.setAttribute('title', label);
+    });
+    if (persist) try { localStorage.setItem('rf-mode', mode); } catch {}
+    document.dispatchEvent(new CustomEvent('modechange', { detail: mode }));
+  }
+
+  async function setMode(next: Mode, origin?: { x: number; y: number }) {
+    if (busy || next === current()) return;
+    if (reduced.matches) return apply(next);
+    busy = true;
+
+    // 1. markings trace in + alert
+    alertEl.innerHTML = next === 'ryofallen' ? '<b>呪</b>Containment breach' : '<b>封</b>Containment restored';
+    crawl.dataset.to = next;
+    crawl.classList.add('on');
+    await wait(650);
+
+    // 2. circular reveal from the click point
+    const x = origin?.x ?? innerWidth / 2;
+    const y = origin?.y ?? 0;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    if (document.startViewTransition) {
+      const t = document.startViewTransition(() => apply(next));
+      await t.ready;
+      root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: 'cubic-bezier(.7,0,.2,1)', pseudoElement: '::view-transition-new(root)' },
+      );
+      await t.finished;
+    } else {
+      apply(next);
+    }
+
+    // 3. markings recede
+    crawl.classList.remove('on');
+    busy = false;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-mode-toggle]').forEach((t) =>
+    t.addEventListener('click', () => {
+      const b = t.getBoundingClientRect();
+      setMode(current() === 'ryofallen' ? 'vessel' : 'ryofallen', { x: b.left + b.width / 2, y: b.top + b.height / 2 });
+    }),
+  );
+
+  let typed = '';
+  addEventListener('keydown', (e) => {
+    if ((e.target as HTMLElement).closest('input, textarea')) return;
+    if (e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-6);
+    if (typed === 'sukuna') { typed = ''; setMode('ryofallen'); }
+  });
+
+  // No explicit choice yet: keep following the OS theme if it changes while the page is open.
+  osDark.addEventListener('change', (e) => {
+    let stored: string | null = null;
+    let query: string | null = null;
+    try { stored = localStorage.getItem('rf-mode'); } catch {}
+    try { query = new URLSearchParams(location.search).get('mode'); } catch {}
+    const queryOverride = query === 'vessel' || query === 'ryofallen' || query === 'fallen';
+    if (!stored && !queryOverride && !busy) apply(e.matches ? 'ryofallen' : 'vessel', false);
+  });
+
+  apply(current(), false);
+</script>

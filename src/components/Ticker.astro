@@ -1,0 +1,9 @@
+---
+import { ticker } from '../data/site';
+// Content is rendered twice so the CSS marquee (-50%) loops seamlessly
+const items = [...ticker, ...ticker];
+---
+<footer class="ticker mono" aria-hidden="true">
+  <span class="label">呪</span>
+  <div class="track">{items.map((t) => <span>▸ {t}</span>)}</div>
+</footer>

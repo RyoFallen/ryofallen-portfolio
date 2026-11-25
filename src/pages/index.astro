@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import SysBar from '../components/SysBar.astro';
+import Identity from '../components/Identity.astro';
+import Readout from '../components/Readout.astro';
+import Projects from '../components/Projects.astro';
+import Techniques from '../components/Techniques.astro';
+import Subject from '../components/Subject.astro';
+import Contact from '../components/Contact.astro';
+import Ticker from '../components/Ticker.astro';
+import { getProjects } from '../lib/projects';
+
+const projects = await getProjects();
+const count = projects.length;
+---
+<Base>
+  <div class="app">
+    <SysBar />
+    <main class="main">
+      <div class="col">
+        <Identity />
+        <Readout count={count} />
+      </div>
+      <div class="col">
+        <Projects projects={projects} />
+        <Techniques />
+      </div>
+      <div class="col">
+        <Subject />
+        <Contact />
+      </div>
+    </main>
+    <Ticker count={count} />
+  </div>
+</Base>
