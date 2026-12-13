@@ -111,8 +111,6 @@ const slots = [
       panes.forEach((el, j) => { el.hidden = j !== i; if (j === i) el.scrollTop = 0; });
       items[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (moveFocus) items[i].focus();
-      // restart the slash animation
-      details.classList.remove('cut'); void details.offsetWidth; details.classList.add('cut');
     };
 
     items.forEach((el, i) => el.addEventListener('click', () => select(i)));

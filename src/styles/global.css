@@ -22,9 +22,8 @@
   --radius-ctl: 12px;
   --radius-pill: 999px;
 
-  /* Motion: --ease-soft for UI; --ease-cut only for Fallen slash + markings */
+  /* Motion: --ease-soft for UI */
   --ease-soft: cubic-bezier(.22, .61, .36, 1);
-  --ease-cut: cubic-bezier(.7, 0, .2, 1);
 
   --gap: 12px;
 }
@@ -108,11 +107,6 @@ button { font: inherit; color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
 @keyframes blink { 50% { opacity: 0; } }
-@keyframes slash {
-  0%   { transform: rotate(-12deg) scaleX(0); opacity: 1; }
-  65%  { transform: rotate(-12deg) scaleX(1); opacity: 1; }
-  100% { transform: rotate(-12deg) scaleX(1); opacity: 0; }
-}
 
 /* ── 4. Primitives ─────────────────────────────────────────────── */
 /* Viewfinder corners: one rounded frame, masked down to its four corners */
@@ -308,11 +302,6 @@ button { font: inherit; color: inherit; }
 .item.locked .name { letter-spacing: .3em; opacity: .55; }
 
 .details { position: relative; min-height: 0; overflow: hidden; }
-.details::after { /* slash on selection change */
-  content: ''; position: absolute; left: -10%; top: 40%; width: 120%; height: 2px; background: var(--accent);
-  transform: rotate(-12deg) scaleX(0); transform-origin: left; pointer-events: none; opacity: 0;
-}
-[data-mode="ryofallen"] .details.cut::after { animation: slash .45s var(--ease-cut); }
 .detail { height: 100%; overflow: auto; padding: 1rem 1.2rem 1.2rem; }
 /* Pane swap: short settle-in (killed by the global reduced-motion rule) */
 @keyframes detail-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
