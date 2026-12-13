@@ -30,7 +30,7 @@ export const MIN_SLOTS = 6; // list shows sealed placeholders up to this many ro
 export const techniques = [
   { kanji: '解', name: 'Optimization', desc: 'Build optimizers. Measure their results.', tags: ['Genetic algorithms', 'Simulated annealing', '2-opt', 'Benchmark design'] },
   { kanji: '捌', name: 'Machine learning', desc: 'Models, evaluated honestly.', tags: ['Python', 'scikit-learn', 'pandas', 'NumPy'] },
-  { kanji: '反', name: 'Backend & mobile', desc: 'APIs, clients and delivery.', tags: ['Node', 'Fastify', 'PostgreSQL', 'Kotlin CMP', 'Azure'] },
+  { kanji: '式', name: 'Agentic systems', desc: 'Orchestrate agents. Review every result.', tags: ['Multi-agent orchestration', 'Model routing', 'Review loops', 'MCP tools'] },
 ];
 
 export const arcs = [

@@ -49,7 +49,7 @@ Below that size: panels stack and the page scrolls normally (same HTML).
 | Readout | Spec sheet, projects shipped n/20 | none |
 | Projects | `PRJ_01 · Thesis` | Slash on selection |
 | Experience tab | Experience timeline | none |
-| Skills | Optimization / Machine learning / Backend & mobile, kanji 解 / 捌 / 反 beside each title | none |
+| Skills | Optimization / Machine learning / Agentic systems, kanji 解 / 捌 / 式 beside each title | none |
 | Subject scan | Illustrated portrait (same in both themes) | Scan beam |
 | Contact | Transmit | none |
 | 404 | "Page not found" | none |
