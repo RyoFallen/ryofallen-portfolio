@@ -4,9 +4,9 @@
 export const profile = {
   name: 'Burak',
   handle: 'RyoFallen',
-  role: 'Software engineer · optimization & applied ML',
+  role: 'Software engineer · AI workflows & integrations',
   headline: ['Burak', 'Optimizes routes.'] as [string, string],
-  lede: 'Final-year Software Development student in Wrocław, focused on optimization and applied ML. I benchmarked my SmartRoute thesis optimizer against brute force and Kiwi.com Nomad. Seeking a junior engineering role.',
+  lede: 'Final-year Software Development student in Wrocław. I build AI workflows and integrations, and benchmarked my SmartRoute thesis optimizer against brute force and Kiwi.com Nomad. Seeking a junior forward deployed or solutions role.',
   status: 'status: open to work',
   coords: 'N51.11 E17.03',
   locale: 'PL // UTC+1',
@@ -15,10 +15,10 @@ export const profile = {
     github: 'https://github.com/RyoFallen',
     linkedin: 'https://www.linkedin.com/in/burakberkyilmaz2553',
     email: 'burak_berk1907@outlook.com',
-    cv: '/Burak-Berk-Yilmaz-CV.pdf', // public build of job-search/cv/cv.html without the phone number
+    cv: '/Burak-Berk-Yilmaz-CV.pdf', // public copy of the FDE CV with the phone number removed
   },
   readout: [
-    { k: 'Class', v: 'Optimization + ML' },
+    { k: 'Class', v: 'AI workflows + APIs' },
     { k: 'Stack', v: 'Python · TS · Kotlin' },
     { k: 'Status', v: 'Open to junior roles', accent: true },
   ] as { k: string; v: string; accent?: boolean }[],
@@ -41,6 +41,7 @@ export const arcs = [
 export const ticker: string[] = [
   'Status: open to work',
   'Latest: GA optimizer, median 22.6% cheaper than baseline',
+  'Latest: multi-model agent workflow, 5 / 5 units passed review',
   'Stack: Python · TS · Kotlin',
   'Location: Wrocław',
   'github.com/RyoFallen',
