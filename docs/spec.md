@@ -24,8 +24,7 @@ to switch to dark. **Default:** the first visit follows `prefers-color-scheme`; 
 stored in `localStorage` (`rf-mode`) and wins afterwards. `?mode=vessel|ryofallen` overrides
 (legacy `fallen` maps to `ryofallen`). The inline `<head>` script sets the mode before paint.
 
-**Switch sequence (~1.3s):** angular markings trace in from the edges → central alert
-(`呪 CONTAINMENT BREACH` / `封 CONTAINMENT RESTORED`) → circular reveal from the button
+**Switch sequence (~1.3s):** angular markings trace in from the edges → circular reveal from the button
 (View Transitions API) → markings recede. Reduced motion: instant swap.
 
 ## 2. Layout: single-screen dashboard
@@ -77,8 +76,7 @@ Unfilled slots show as `Sealed`.
 - **Primitives:** rounded `.panel` (`--radius-panel`) with elevation shadows and a faint tonal
   surface gradient, rounded buttons (`--radius-ctl`), pill tags, softened `.brackets` corner
   marks, 32px grid background, scanlines (RyoFallen). Uppercase mono is kept for small kicker/HUD
-  labels only; other text uses normal case (exceptions: the Identity headline and the
-  containment alert stay uppercase). RyoFallen scanlines sit behind the panels, never over text.
+  labels only; other text uses normal case (exception: the Identity headline stays uppercase). RyoFallen scanlines sit behind the panels, never over text.
 - **Rule:** machine = precise (mono kickers, HUD grid, tabular numbers), curse = organic (brush
   kanji, ink, slash). Soft geometry and neutral elevation; no glow, no glassmorphism.
 

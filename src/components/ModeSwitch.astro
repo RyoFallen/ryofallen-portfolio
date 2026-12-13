@@ -12,14 +12,12 @@ const paths = [
   <svg viewBox="0 0 100 100" preserveAspectRatio="none">
     {paths.map((d, i) => <path pathLength="1" style={`--i:${i}`} d={d} />)}
   </svg>
-  <div class="alert" data-alert></div>
 </div>
 
 <script>
   type Mode = 'vessel' | 'ryofallen';
   const root = document.documentElement;
   const crawl = document.querySelector<HTMLElement>('.crawl')!;
-  const alertEl = document.querySelector<HTMLElement>('[data-alert]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const osDark = matchMedia('(prefers-color-scheme: dark)');
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -46,8 +44,7 @@ const paths = [
     if (reduced.matches) return apply(next);
     busy = true;
 
-    // 1. markings trace in + alert
-    alertEl.innerHTML = next === 'ryofallen' ? '<b>呪</b>Containment breach' : '<b>封</b>Containment restored';
+    // 1. markings trace in
     crawl.dataset.to = next;
     crawl.classList.add('on');
     await wait(650);
