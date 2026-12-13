@@ -1,26 +1,12 @@
 ---
-// Full-screen overlay + logic for switching light (vessel) <-> dark (ryofallen) theme.
+// Logic for switching light (vessel) <-> dark (ryofallen) theme: a circular reveal from the toggle.
 // Any element with [data-mode-toggle] triggers it; typing "sukuna" switches to dark.
-const paths = [
-  'M0 18 L16 18 L22 24 L38 24', 'M100 14 L84 14 L78 20 L62 20',
-  'M0 50 L18 50 L24 44 L34 44', 'M100 46 L82 46 L76 52 L66 52',
-  'M0 82 L14 82 L20 76 L36 76', 'M100 86 L84 86 L78 80 L60 80',
-  'M32 0 L32 12 L38 18', 'M68 100 L68 88 L62 82',
-];
 ---
-<div class="crawl" aria-hidden="true">
-  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-    {paths.map((d, i) => <path pathLength="1" style={`--i:${i}`} d={d} />)}
-  </svg>
-</div>
-
 <script>
   type Mode = 'vessel' | 'ryofallen';
   const root = document.documentElement;
-  const crawl = document.querySelector<HTMLElement>('.crawl')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const osDark = matchMedia('(prefers-color-scheme: dark)');
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   let busy = false;
 
   const current = () => (root.dataset.mode === 'ryofallen' ? 'ryofallen' : 'vessel') as Mode;
@@ -44,12 +30,7 @@ const paths = [
     if (reduced.matches) return apply(next);
     busy = true;
 
-    // 1. markings trace in
-    crawl.dataset.to = next;
-    crawl.classList.add('on');
-    await wait(650);
-
-    // 2. circular reveal from the click point
+    // Circular reveal from the click point
     const x = origin?.x ?? innerWidth / 2;
     const y = origin?.y ?? 0;
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
@@ -64,9 +45,6 @@ const paths = [
     } else {
       apply(next);
     }
-
-    // 3. markings recede
-    crawl.classList.remove('on');
     busy = false;
   }
 

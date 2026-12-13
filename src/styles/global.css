@@ -505,20 +505,8 @@ button { font: inherit; color: inherit; }
 .notfound h1 { font: 700 clamp(1.8rem, 4vw, 2.6rem) var(--font-display); }
 
 /* ── 8. Mode switch overlay ───────────────────────────────────── */
-.crawl { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease-soft); }
-.crawl.on { opacity: 1; transition: none; }
-.crawl svg { width: 100%; height: 100%; }
-.crawl path {
-  fill: none; stroke-width: 6; stroke-linecap: square; vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1; stroke-dashoffset: 1;
-  transition: stroke-dashoffset .55s var(--ease-cut); transition-delay: calc(var(--i) * 40ms);
-}
-.crawl.on path { stroke-dashoffset: 0; }
-.crawl[data-to="ryofallen"] path { stroke: var(--blood-bright); }
-.crawl[data-to="vessel"] path { stroke: var(--ink); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .crawl { display: none; }
 }

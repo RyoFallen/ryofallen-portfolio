@@ -24,8 +24,8 @@ to switch to dark. **Default:** the first visit follows `prefers-color-scheme`; 
 stored in `localStorage` (`rf-mode`) and wins afterwards. `?mode=vessel|ryofallen` overrides
 (legacy `fallen` maps to `ryofallen`). The inline `<head>` script sets the mode before paint.
 
-**Switch sequence (~1.3s):** angular markings trace in from the edges → circular reveal from the button
-(View Transitions API) → markings recede. Reduced motion: instant swap.
+**Switch (~0.65s):** circular reveal from the button (View Transitions API).
+Reduced motion: instant swap.
 
 ## 2. Layout: single-screen dashboard
 
