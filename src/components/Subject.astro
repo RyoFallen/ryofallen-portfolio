@@ -12,9 +12,10 @@ import portrait from '../assets/portrait.png';
     <svg class="layer-back" viewBox="0 0 200 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <!-- Crosshair runs far past the viewBox so it meets the viewport edges at any aspect ratio (the svg box clips it) -->
       <g class="reticle">
-        <line x1="100" y1="-400" x2="100" y2="640" /><line x1="-400" y1="104" x2="600" y2="104" /><circle cx="100" cy="108" r="74" />
+        <!-- Centred on the head in portrait.png: crosshair at eye level, circle around the whole head -->
+        <line x1="104" y1="-400" x2="104" y2="640" /><line x1="-400" y1="128" x2="600" y2="128" /><circle cx="104" cy="132" r="68" />
         <!-- Ticks at 12/3/6/9 o'clock, perpendicular to the axis, so they never coincide with the crosshair -->
-        <path class="ticks" d="M96 34h8M96 182h8M174 100v8M26 100v8" />
+        <path class="ticks" d="M100 64h8M100 200h8M172 124v8M36 124v8" />
       </g>
     </svg>
     <Image
