@@ -1,5 +1,5 @@
 ---
-order: 2
+order: 3
 name: Heart Disease Prediction
 year: "2026"
 labelVessel: ML study

@@ -1,5 +1,5 @@
 ---
-order: 4
+order: 5
 name: Construction Load Estimator
 year: "2026"
 labelVessel: Cloud
