@@ -30,3 +30,4 @@ assets-raw/
 
 .vercel
 .env*
+!.env.example

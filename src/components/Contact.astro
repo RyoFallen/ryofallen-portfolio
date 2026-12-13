@@ -1,20 +1,37 @@
 ---
 import { profile } from '../data/site';
 const { links } = profile;
-// TODO: wire the form to Web3Forms/Formspree. Until then it opens the visitor's mail app
-// if profile.links.email is set.
+const MESSAGE_MAX = 5000;
 ---
-<section class="panel contact" aria-label="Contact">
+<section class="panel contact" aria-label="Contact" data-contact-panel data-state="idle">
   <div class="panel-head mono"><span>Contact</span><span class="kanji accent" aria-hidden="true">縛</span></div>
-  <form class="panel-body" data-contact data-email={links.email}>
-    <p class="muted note">Open to junior engineering roles.</p>
+  <form class="panel-body" data-contact data-fallback={links.email} novalidate>
+    <!-- One line, two voices: the note at rest, the transmission log once a message is in flight -->
+    <div class="readline">
+      <p class="muted note">Open to junior engineering roles.</p>
+      <p class="status" role="status" aria-live="polite" data-status></p>
+    </div>
     <div class="vow">
-      <span class="mono accent" aria-hidden="true">&gt;</span>
-      <label class="sr" for="vowInput">Your email</label>
-      <input id="vowInput" name="email" type="email" placeholder="enter_email" autocomplete="email" required />
+      <span class="mono accent prompt" aria-hidden="true">&gt;</span>
+      <label class="sr" for="contactFrom">How to reach you</label>
+      <input id="contactFrom" name="contact" type="text" placeholder="email / phone / linkedin"
+             autocomplete="email" maxlength="200" required spellcheck="false" />
+    </div>
+    <div class="vow msg">
+      <span class="mono accent prompt" aria-hidden="true">&gt;</span>
+      <label class="sr" for="contactMsg">Message</label>
+      <textarea id="contactMsg" name="message" rows="3" placeholder="your_message"
+                maxlength={MESSAGE_MAX} required aria-describedby="contactCount"></textarea>
+      <span class="count" id="contactCount" data-count>0 / {MESSAGE_MAX}</span>
+    </div>
+    <!-- Honeypot: invisible to people and screen readers, irresistible to form-filling bots -->
+    <div class="hp" aria-hidden="true">
+      <label for="contactWebsite">Leave empty</label>
+      <input id="contactWebsite" name="website" type="text" tabindex="-1" autocomplete="new-password"
+             data-1p-ignore data-lpignore="true" data-bwignore="true" />
     </div>
     <div class="row-btns">
-      <button class="btn" type="submit">Transmit</button>
+      <button class="btn" type="submit" data-submit aria-keyshortcuts="Control+Enter Meta+Enter"><span data-label>Transmit</span></button>
       <a class="btn ghost icon-btn" href={links.github} target="_blank" rel="noopener" aria-label="GitHub">GH</a>
       {links.linkedin && <a class="btn ghost icon-btn" href={links.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">IN</a>}
     </div>
@@ -22,20 +39,166 @@ const { links } = profile;
 </section>
 
 <script>
-  const form = document.querySelector<HTMLFormElement>('[data-contact]');
-  let sentTimer: ReturnType<typeof setTimeout> | undefined;
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const to = form.dataset.email;
-    const from = (form.elements.namedItem('email') as HTMLInputElement).value;
-    if (!to) return;
-    // Brief non-textual "sent" acknowledgement on the field while the mail app opens
-    const vow = form.querySelector<HTMLElement>('.vow');
-    if (vow) {
-      vow.classList.add('sent');
-      clearTimeout(sentTimer);
-      sentTimer = setTimeout(() => vow.classList.remove('sent'), 800);
+  type State = 'idle' | 'transmitting' | 'transmitted' | 'error' | 'failed';
+
+  const MIN_CONTACT = 3;
+  const MIN_MESSAGE = 10;
+  const MIN_FLIGHT_MS = 700;   // a reply faster than this would flash the transmission instead of showing it
+  const TIMEOUT_MS = 15000;
+  const RESET_MS = 4000;
+  // Short on purpose: the button column is ~100px on compact desktops; the status line narrates the rest
+  const LABELS: Partial<Record<State, string>> = { transmitting: 'Sending…', transmitted: 'Sent' };
+
+  const panel = document.querySelector<HTMLElement>('[data-contact-panel]');
+  const form = panel?.querySelector<HTMLFormElement>('[data-contact]');
+  if (panel && form) wire(panel, form);
+
+  function wire(panel: HTMLElement, form: HTMLFormElement) {
+    const renderedAt = Date.now();
+    const contact = form.elements.namedItem('contact') as HTMLInputElement;
+    const message = form.elements.namedItem('message') as HTMLTextAreaElement;
+    const website = form.elements.namedItem('website') as HTMLInputElement;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const label = submit.querySelector<HTMLElement>('[data-label]')!;
+    const status = panel.querySelector<HTMLElement>('[data-status]')!;
+    const count = panel.querySelector<HTMLElement>('[data-count]')!;
+    const fallback = form.dataset.fallback ?? '';
+    const max = message.maxLength;
+    // Chromium grows the textarea in CSS (field-sizing); elsewhere we size it from scrollHeight
+    const growInJs = !CSS.supports('field-sizing', 'content');
+    let inFlight = false;
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+    submit.title = `Transmit (${isMac ? '⌘' : 'Ctrl'}+Enter)`;
+
+    function setState(state: State, ...text: (string | Node)[]) {
+      clearTimeout(resetTimer);
+      panel.dataset.state = state;
+      label.textContent = LABELS[state] ?? 'Transmit';
+      status.replaceChildren(...text);
     }
-    location.href = `mailto:${to}?subject=${encodeURIComponent('Portfolio contact')}&body=${encodeURIComponent('Reply to: ' + from)}`;
-  });
+
+    function fit() {
+      if (!growInJs) return;
+      message.style.height = 'auto';
+      message.style.height = `${message.scrollHeight}px`; // CSS max-height caps it; past that it scrolls
+    }
+
+    function updateCount() {
+      const n = message.value.length;
+      count.textContent = `${n} / ${max}`;
+      count.toggleAttribute('data-near', n >= max * 0.9);
+    }
+
+    function clearInvalid(field: HTMLElement) {
+      field.removeAttribute('aria-invalid');
+    }
+
+    function failedLine(): (string | Node)[] {
+      if (!fallback) return ['failed. try again in a moment.'];
+      const a = document.createElement('a');
+      a.href = `mailto:${fallback}`;
+      a.textContent = fallback;
+      return ['failed. try again or write to ', a];
+    }
+
+    message.addEventListener('input', () => { fit(); updateCount(); });
+    for (const field of [contact, message]) {
+      field.addEventListener('input', () => {
+        clearInvalid(field);
+        const state = panel.dataset.state;
+        if (state === 'error' || state === 'transmitted') setState('idle');
+      });
+    }
+
+    form.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        form.requestSubmit();
+      } else if (e.target === contact && !e.shiftKey && !e.altKey) {
+        e.preventDefault(); // Enter after typing your address means "next", not "send half a form"
+        message.focus();
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (inFlight) return; // double click / repeated Ctrl+Enter: one message, once
+
+      const from = contact.value.trim();
+      const text = message.value.trim();
+      clearInvalid(contact);
+      clearInvalid(message);
+      const problem =
+        from.length < MIN_CONTACT ? { field: contact as HTMLElement, line: 'add a way to reach you: email, phone or linkedin.' } :
+        text.length < MIN_MESSAGE ? { field: message as HTMLElement, line: `message needs at least ${MIN_MESSAGE} characters.` } :
+        null;
+      if (problem) {
+        problem.field.setAttribute('aria-invalid', 'true');
+        setState('error', problem.line);
+        problem.field.focus();
+        return;
+      }
+
+      const hadFocus = document.activeElement;
+      inFlight = true;
+      submit.disabled = true;
+      contact.readOnly = message.readOnly = true;
+      form.setAttribute('aria-busy', 'true');
+      setState('transmitting', 'transmitting…');
+
+      const controller = new AbortController(); // not AbortSignal.timeout: older Safari lacks it
+      const abortTimer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      const request = Promise.resolve().then(() => fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ contact: from, message: text, website: website.value, t: Date.now() - renderedAt }),
+        signal: controller.signal,
+      })).then(
+        async (res) => {
+          // A 200 from a proxy or captive portal is not our endpoint saying "sent"
+          if (res.ok) {
+            const data = await res.json().catch(() => null);
+            return data?.ok === true ? { kind: 'ok' as const } : { kind: 'failed' as const };
+          }
+          if (res.status === 400) {
+            const data = await res.json().catch(() => null);
+            const msg = typeof data?.error === 'string' && data.error ? data.error : 'check both fields and try again.';
+            return { kind: 'invalid' as const, msg };
+          }
+          return { kind: 'failed' as const };
+        },
+        () => ({ kind: 'failed' as const }),
+      );
+      let outcome: Awaited<typeof request> = { kind: 'failed' };
+      try {
+        [outcome] = await Promise.all([request, new Promise((r) => setTimeout(r, MIN_FLIGHT_MS))]);
+      } finally {
+        clearTimeout(abortTimer);
+        inFlight = false;
+        submit.disabled = false;
+        contact.readOnly = message.readOnly = false;
+        form.removeAttribute('aria-busy');
+        // A disabled button drops keyboard focus; hand it back, unless the visitor has moved on
+        if (hadFocus === submit && document.activeElement === document.body) submit.focus({ preventScroll: true });
+      }
+
+      if (outcome.kind === 'ok') {
+        form.reset();
+        fit();
+        updateCount();
+        setState('transmitted', "transmitted. I'll get back to you.");
+        resetTimer = setTimeout(() => setState('idle'), RESET_MS);
+      } else if (outcome.kind === 'invalid') {
+        setState('error', outcome.msg);
+      } else {
+        setState('failed', ...failedLine()); // fields keep their text: nothing typed is lost
+      }
+    });
+
+    fit();
+    updateCount();
+  }
 </script>
