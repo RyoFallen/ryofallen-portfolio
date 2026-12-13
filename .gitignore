@@ -27,3 +27,6 @@ assets-raw/
 
 # local tool caches
 .impeccable/hook.cache.json
+
+.vercel
+.env*

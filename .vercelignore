@@ -1,0 +1,9 @@
+# Upload only what the build needs (CLI deploys ignore .gitignore)
+.env*
+.vercel
+assets-raw/
+prototype/
+docs/
+dist/
+node_modules/
+.impeccable/
