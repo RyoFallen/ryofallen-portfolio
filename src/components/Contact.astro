@@ -23,10 +23,19 @@ const { links } = profile;
 
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-contact]');
+  let sentTimer: ReturnType<typeof setTimeout> | undefined;
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const to = form.dataset.email;
     const from = (form.elements.namedItem('email') as HTMLInputElement).value;
-    if (to) location.href = `mailto:${to}?subject=${encodeURIComponent('Portfolio contact')}&body=${encodeURIComponent('Reply to: ' + from)}`;
+    if (!to) return;
+    // Brief non-textual "sent" acknowledgement on the field while the mail app opens
+    const vow = form.querySelector<HTMLElement>('.vow');
+    if (vow) {
+      vow.classList.add('sent');
+      clearTimeout(sentTimer);
+      sentTimer = setTimeout(() => vow.classList.remove('sent'), 800);
+    }
+    location.href = `mailto:${to}?subject=${encodeURIComponent('Portfolio contact')}&body=${encodeURIComponent('Reply to: ' + from)}`;
   });
 </script>

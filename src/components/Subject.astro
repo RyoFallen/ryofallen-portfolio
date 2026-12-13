@@ -7,10 +7,15 @@ import portrait from '../assets/portrait.png';
 
 ---
 <figure class="panel subject">
-  <div class="panel-head mono"><span>Profile.img</span><span class="muted">REC</span></div>
+  <div class="panel-head mono"><span>Profile.img</span><span class="muted rec"><span class="rec-dot" aria-hidden="true"></span>REC</span></div>
   <div class="viewport brackets" data-viewport>
     <svg class="layer-back" viewBox="0 0 200 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <g class="reticle"><line x1="100" y1="0" x2="100" y2="240" /><line x1="0" y1="104" x2="200" y2="104" /><circle cx="100" cy="108" r="74" /></g>
+      <!-- Crosshair runs far past the viewBox so it meets the viewport edges at any aspect ratio (the svg box clips it) -->
+      <g class="reticle">
+        <line x1="100" y1="-400" x2="100" y2="640" /><line x1="-400" y1="104" x2="600" y2="104" /><circle cx="100" cy="108" r="74" />
+        <!-- Ticks at 12/3/6/9 o'clock, perpendicular to the axis, so they never coincide with the crosshair -->
+        <path class="ticks" d="M96 34h8M96 182h8M174 100v8M26 100v8" />
+      </g>
     </svg>
     <Image
       class="portrait"
@@ -21,6 +26,7 @@ import portrait from '../assets/portrait.png';
       format="webp"
       quality={82}
       loading="eager"
+      decoding="sync"
     />
   </div>
   <figcaption class="sync mono"><span class="muted">Illustrated portrait</span></figcaption>
