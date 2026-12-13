@@ -202,7 +202,6 @@ button { font: inherit; color: inherit; }
 }
 .sys-id { margin-right: auto; font: 600 .9rem var(--font-display); letter-spacing: .12em; text-decoration: none; white-space: nowrap; } /* pushes the rest (and the toggle) right, even when telemetry hides */
 .sys-id b { color: var(--accent-text, var(--accent)); font-weight: 600; }
-.sys-meter { display: flex; align-items: center; gap: .6rem; }
 .sys-status { display: inline-flex; align-items: center; gap: .4rem; }
 .sys-status, [data-clock] { border-left: 1px solid var(--hair); padding-left: 1rem; }
 [data-clock] { font-variant-numeric: tabular-nums; }

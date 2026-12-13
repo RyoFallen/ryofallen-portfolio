@@ -7,14 +7,7 @@ const { back = false } = Astro.props;
 <header class="sysbar">
   <a class="sys-id" href="/">SYS://<span class="v">{profile.name.toUpperCase()}</span><span class="f"><b>{profile.handle.toUpperCase()}</b></span></a>
 
-  {back ? (
-    <a class="sys-back mono" href="/">← Dashboard</a>
-  ) : (
-    <div class="sys-meter hide-sm">
-      <span class="mono muted">Thesis</span>
-      <span class="mono">{profile.thesisStatus}</span>
-    </div>
-  )}
+  {back && <a class="sys-back mono" href="/">← Dashboard</a>}
 
   <span class="sys-status mono muted hide-sm"><span class="dot"></span><span class="v">Light</span><span class="f accent">Dark</span></span>
   <span class="mono muted hide-sm" data-clock aria-hidden="true">--:--:--</span>

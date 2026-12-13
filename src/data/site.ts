@@ -10,7 +10,6 @@ export const profile = {
   status: 'status: open to work',
   coords: 'N51.11 E17.03',
   locale: 'PL // UTC+1',
-  thesisStatus: 'In progress',
   links: {
     github: 'https://github.com/RyoFallen',
     linkedin: 'https://www.linkedin.com/in/burakberkyilmaz2553',
@@ -20,7 +19,7 @@ export const profile = {
   readout: [
     { k: 'Class', v: 'AI workflows + APIs' },
     { k: 'Stack', v: 'Python · TS · Kotlin' },
-    { k: 'Status', v: 'Open to junior roles', accent: true },
+    { k: 'Status', v: 'Open to work', accent: true },
   ] as { k: string; v: string; accent?: boolean }[],
 };
 
