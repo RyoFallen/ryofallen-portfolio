@@ -16,23 +16,23 @@ const slots = [
 <section class="panel projects" aria-label="Projects">
   <div class="panel-head mono">
     <div class="tabs" role="tablist">
-      <button class="tab mono" role="tab" aria-selected="true" data-tab="work">Projects</button>
-      <button class="tab mono" role="tab" aria-selected="false" data-tab="arcs">Experience</button>
+      <button class="tab mono" role="tab" id="tab-work" aria-controls="panel-work" aria-selected="true" tabindex="0" data-tab="work">Projects</button>
+      <button class="tab mono" role="tab" id="tab-arcs" aria-controls="panel-arcs" aria-selected="false" tabindex="-1" data-tab="arcs">Experience</button>
     </div>
-    <span class="muted hide-sm">↑↓ navigate</span>
+    <span class="muted hide-sm" data-nav-hint>↑↓ navigate</span>
   </div>
 
-  <div class="panel-body work" data-view="work">
-    <div class="list" role="listbox" aria-label="Project list" tabindex="0">
+  <div class="panel-body work" id="panel-work" role="tabpanel" aria-labelledby="tab-work" data-view="work">
+    <div class="list" role="listbox" aria-label="Project list">
       {slots.map((s, i) =>
         s.sealed ? (
-          <button class="item locked" role="option" aria-selected="false" data-i={i}>
+          <button class="item locked" role="option" aria-selected="false" tabindex={i === 0 ? '0' : '-1'} data-i={i}>
             <span class="idx muted">{pad(i + 1)}</span>
             <span><span class="name">Sealed</span><span class="sub mono muted">In progress</span></span>
             <span class="mono muted">×</span>
           </button>
         ) : (
-          <button class="item" role="option" aria-selected={i === 0 ? 'true' : 'false'} data-i={i}>
+          <button class="item" role="option" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? '0' : '-1'} data-i={i}>
             <span class="idx accent">{pad(i + 1)}</span>
             <span>
               <span class="name">{s.p.data.name}</span>
@@ -80,7 +80,7 @@ const slots = [
     </div>
   </div>
 
-  <div class="panel-body" data-view="arcs" hidden>
+  <div class="panel-body" id="panel-arcs" role="tabpanel" aria-labelledby="tab-arcs" tabindex="0" data-view="arcs" hidden>
     {arcs.map((a) => (
       <div class="arc">
         <span class="mono accent">{a.year}</span>
@@ -97,28 +97,62 @@ const slots = [
     const items = [...list.querySelectorAll<HTMLElement>('.item')];
     const details = root.querySelector<HTMLElement>('.details')!;
     const panes = [...details.querySelectorAll<HTMLElement>('.detail')];
-    let current = 0;
+    const hint = root.querySelector<HTMLElement>('[data-nav-hint]');
+    const rail = matchMedia('(max-width: 760px)'); // phone: the list is a horizontal rail
+    let current = items.findIndex((el) => el.getAttribute('aria-selected') === 'true');
+    if (current < 0) current = 0;
 
-    const select = (i: number) => {
+    // Listbox with roving tabindex: only the selected option is in the Tab order
+    const select = (i: number, moveFocus = false) => {
       current = i;
-      items.forEach((el, j) => el.setAttribute('aria-selected', String(j === i)));
+      items.forEach((el, j) => {
+        el.setAttribute('aria-selected', String(j === i));
+        el.tabIndex = j === i ? 0 : -1;
+      });
       panes.forEach((el, j) => { el.hidden = j !== i; if (j === i) el.scrollTop = 0; });
-      items[i].scrollIntoView({ block: 'nearest' });
+      items[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (moveFocus) items[i].focus();
       // restart the slash animation
       details.classList.remove('cut'); void details.offsetWidth; details.classList.add('cut');
     };
 
     items.forEach((el, i) => el.addEventListener('click', () => select(i)));
     list.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(current + 1, items.length - 1)); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(current - 1, 0)); }
+      const last = items.length - 1;
+      let next = -1;
+      if (e.key === 'ArrowDown' || (rail.matches && e.key === 'ArrowRight')) next = Math.min(current + 1, last);
+      else if (e.key === 'ArrowUp' || (rail.matches && e.key === 'ArrowLeft')) next = Math.max(current - 1, 0);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = last;
+      if (next < 0) return;
+      e.preventDefault();
+      select(next, true);
     });
 
+    // Tabs: roving tabindex + ←/→ (and Home/End) switch with automatic activation
     const tabs = [...root.querySelectorAll<HTMLElement>('.tab')];
     const views = [...root.querySelectorAll<HTMLElement>('[data-view]')];
-    tabs.forEach((t) => t.addEventListener('click', () => {
-      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    const showTab = (t: HTMLElement, moveFocus = false) => {
+      tabs.forEach((x) => {
+        x.setAttribute('aria-selected', String(x === t));
+        x.tabIndex = x === t ? 0 : -1;
+      });
       views.forEach((v) => (v.hidden = v.dataset.view !== t.dataset.tab));
-    }));
+      if (hint) hint.hidden = t.dataset.tab !== 'work';
+      if (moveFocus) t.focus();
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => showTab(t)));
+    root.querySelector<HTMLElement>('.tabs')!.addEventListener('keydown', (e) => {
+      const at = tabs.indexOf(document.activeElement as HTMLElement);
+      if (at < 0) return;
+      let next = -1;
+      if (e.key === 'ArrowRight') next = (at + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (at - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      showTab(tabs[next], true);
+    });
   }
 </script>
